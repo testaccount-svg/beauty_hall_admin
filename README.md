@@ -98,8 +98,12 @@ class AppConfig {
   static const String productsEndpoint = '$mockApiBase/products';
   static const String ordersEndpoint   = '$mockApiBase/orders';
 
-  static const String adminEmail    = 'admin@beautyhall.com';
+  static const String adminEmail    = 'admin@beautyhall.kg';
   static const String adminPassword = 'admin123';
+
+  // Валюта
+  static const String currency     = 'сом';
+  static const String currencyCode = 'KGS';
 }
 ```
 
@@ -115,7 +119,7 @@ class AppConfig {
 
 | Поле | Значение |
 |---|---|
-| Email | `admin@beautyhall.com` |
+| Email | `admin@beautyhall.kg` |
 | Пароль | `admin123` |
 
 ---
@@ -179,40 +183,52 @@ class AppConfig {
 ```json
 {
   "id": "1",
-  "name": "Помада Rouge",
-  "description": "Стойкая матовая помада",
-  "price": 1200,
-  "imageUrl": "https://example.com/lipstick.png",
+  "name": "Помада стойкая матовая",
+  "description": "Стойкая помада до 12 часов, не оставляет следов",
+  "price": 350,
+  "imageUrl": "https://picsum.photos/seed/lipstick/400/400",
   "category": "lips",
-  "stock": 50,
+  "stock": 30,
   "isAvailable": true,
   "createdAt": "2025-01-01T00:00:00.000Z"
 }
 ```
+
+> 💡 Цены в **сомах (KGS)**. Диапазон: бюджетный сегмент 150–500 сом, средний 500–1500 сом.
 
 ### Схема данных — Заказ (OrderModel)
 
 ```json
 {
   "id": "10",
-  "customerName": "Айгерим Сейтова",
-  "customerPhone": "+7 700 123 4567",
-  "address": "г. Алматы, ул. Абая 10, кв. 5",
+  "customerName": "Айзат Матисакова",
+  "customerPhone": "+996 700 123 456",
+  "address": "г. Ош, мкр. Достук, ул. Ленина 45, кв. 12",
   "items": [
     {
       "productId": "1",
-      "productName": "Помада Rouge",
-      "price": 1200,
+      "productName": "Помада стойкая матовая",
+      "price": 350,
       "quantity": 2,
-      "imageUrl": "https://example.com/lipstick.png"
+      "imageUrl": "https://picsum.photos/seed/lipstick/400/400"
     }
   ],
-  "totalAmount": 2400,
+  "totalAmount": 700,
   "status": "pending",
   "createdAt": "2025-06-01T10:30:00.000Z",
-  "note": "Позвонить перед доставкой"
+  "note": "Позвоните за 30 минут до доставки"
 }
 ```
+
+#### Примеры заказов
+
+| customerName | customerPhone | address | totalAmount | status | note |
+|---|---|---|---|---|---|
+| Айзат Матисакова | +996 700 123 456 | г. Ош, мкр. Достук, ул. Ленина 45, кв. 12 | 1240 | pending | Позвоните за 30 минут до доставки |
+| Жылдыз Эргешова | +996 555 987 654 | г. Ош, Жийде базар, ул. Курманжан Датка 18 | 3780 | delivered | Оставить у соседей если меня нет дома |
+| Нурзат Токтосунова | +996 772 456 789 | г. Ош, мкр. Нариман, ул. Масалиева 7 | 870 | confirmed | — |
+| Гүлнара Асанова | +996 700 321 654 | г. Ош, ул. Навои 33, кв. 5 | 540 | shipping | Только после 18:00 |
+| Аида Мамытбекова | +996 558 111 222 | г. Ош, мкр. Черёмушки, ул. Фрунзе 12 | 1960 | cancelled | — |
 
 ---
 
@@ -222,7 +238,7 @@ class AppConfig {
 Точка входа приложения. Инициализирует `ChangeNotifierProvider` с `AdminProvider`, применяет Material 3 тему с фирменным розовым цветом (`#E91E8C`) и шрифтом Inter от Google Fonts.
 
 ### `lib/config.dart`
-Централизованное хранилище констант: базовый URL MockAPI, эндпоинты товаров и заказов, а также логин/пароль администратора.
+Централизованное хранилище констант: базовый URL MockAPI, эндпоинты товаров и заказов, логин/пароль администратора, а также код и название валюты (KGS / сом).
 
 ### `lib/models/product_model.dart`
 Иммутабельная модель товара. Поддерживает десериализацию из JSON (`fromJson`), сериализацию (`toJson`) и создание изменённой копии (`copyWith`). Геттеры `categoryLabel` и `priceLabel` возвращают строки для отображения в UI.
