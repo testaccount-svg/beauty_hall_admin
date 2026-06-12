@@ -1,16 +1,255 @@
-# beauty_hall_admin
+# Beauty Hall Admin 💄
 
-A new Flutter project.
+Административная панель для управления интернет-магазином косметики **Beauty Hall**.  
+Приложение построено на Flutter и предназначено для веб/мобильного развёртывания.
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## Содержание
 
-A few resources to get you started if this is your first Flutter project:
+- [Описание](#описание)
+- [Технологии](#технологии)
+- [Архитектура проекта](#архитектура-проекта)
+- [Начало работы](#начало-работы)
+- [Конфигурация](#конфигурация)
+- [Авторизация](#авторизация)
+- [Функциональность](#функциональность)
+- [API](#api)
+- [Структура файлов](#структура-файлов)
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+---
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Описание
+
+Beauty Hall Admin — Flutter-приложение для управления ассортиментом товаров и обработки заказов клиентов. Данные хранятся во внешнем REST API (MockAPI).
+
+---
+
+## Технологии
+
+| Пакет | Версия | Назначение |
+|---|---|---|
+| `flutter` | SDK | UI-фреймворк |
+| `provider` | ^6.1.2 | Управление состоянием |
+| `http` | ^1.2.0 | HTTP-запросы к REST API |
+| `google_fonts` | ^6.2.1 | Шрифт Inter |
+
+---
+
+## Архитектура проекта
+
+Проект следует паттерну **Provider + Repository**:
+
+```
+lib/
+├── main.dart              # Точка входа, инициализация Provider и темы
+├── config.dart            # Константы: URL API, данные для входа
+├── models/
+│   ├── product_model.dart # Модель товара
+│   └── order_model.dart   # Модель заказа + вложенный OrderItem
+├── services/
+│   ├── api_service.dart   # HTTP-клиент (singleton), CRUD для товаров и заказов
+│   └── admin_provider.dart# ChangeNotifier: бизнес-логика, состояние UI
+├── screens/
+│   ├── admin_login_screen.dart  # Экран авторизации
+│   ├── admin_screen.dart        # Главный экран с TabBar (товары / заказы)
+│   ├── admin_products_tab.dart  # Список товаров с поиском и фильтром
+│   ├── admin_product_form.dart  # Форма добавления / редактирования товара
+│   └── admin_orders_tab.dart    # Список заказов с управлением статусами
+└── widgets/
+    └── order_status_badge.dart  # Цветной бейдж статуса заказа
+```
+
+---
+
+## Начало работы
+
+### Требования
+
+- Flutter SDK **≥ 3.0.0** (< 4.0.0)
+- Dart SDK **≥ 3.0.0**
+- Подключение к интернету (данные берутся из MockAPI)
+
+### Установка и запуск
+
+```bash
+# 1. Клонировать репозиторий
+git clone <repo-url>
+cd beauty_hall_admin
+
+# 2. Установить зависимости
+flutter pub get
+
+# 3. Запустить приложение
+flutter run -d chrome          # веб
+flutter run -d <device-id>     # мобильное устройство / эмулятор
+```
+
+---
+
+## Конфигурация
+
+Все настройки хранятся в [`lib/config.dart`](lib/config.dart):
+
+```dart
+class AppConfig {
+  static const String mockApiBase = 'https://69a007f73188b0b1d537859e.mockapi.io';
+
+  static const String productsEndpoint = '$mockApiBase/products';
+  static const String ordersEndpoint   = '$mockApiBase/orders';
+
+  static const String adminEmail    = 'admin@beautyhall.com';
+  static const String adminPassword = 'admin123';
+}
+```
+
+> **Важно**: перед деплоем на production замените учётные данные администратора и перенесите их в безопасное хранилище (например, переменные окружения или Flutter Secure Storage).
+
+---
+
+## Авторизация
+
+Приложение использует простую проверку логина/пароля по предустановленным константам из `AppConfig`. При успешном входе `AdminProvider` устанавливает флаг `isLoggedIn = true` и открывается главный экран.
+
+**Данные для входа (по умолчанию):**
+
+| Поле | Значение |
+|---|---|
+| Email | `admin@beautyhall.com` |
+| Пароль | `admin123` |
+
+---
+
+## Функциональность
+
+### 🛍 Управление товарами
+
+- Просмотр полного каталога с поиском по названию
+- Фильтрация по категориям: **Губы**, **Глаза**, **Уход за кожей**, **Волосы**, **Ногти**
+- Добавление нового товара (название, описание, цена, ссылка на фото, категория, остаток, доступность)
+- Редактирование существующего товара
+- Удаление товара с подтверждением
+
+### 📦 Управление заказами
+
+- Просмотр всех заказов, отсортированных по дате (новые сначала)
+- Просмотр деталей заказа: покупатель, телефон, адрес, состав, сумма
+- Смена статуса заказа через диалог
+- Удаление заказа с подтверждением
+
+### Статусы заказов
+
+| Код | Метка | Цвет |
+|---|---|---|
+| `pending` | Ожидает | Жёлтый |
+| `confirmed` | Подтверждён | Синий |
+| `shipping` | В доставке | Фиолетовый |
+| `delivered` | Доставлен | Зелёный |
+| `cancelled` | Отменён | Красный |
+
+---
+
+## API
+
+Приложение использует [MockAPI](https://mockapi.io) в качестве бэкенда.
+
+### Эндпоинты
+
+#### Товары `/products`
+
+| Метод | URL | Описание |
+|---|---|---|
+| `GET` | `/products` | Получить все товары |
+| `GET` | `/products?category=<cat>` | Товары по категории |
+| `POST` | `/products` | Создать товар |
+| `PUT` | `/products/:id` | Обновить товар |
+| `DELETE` | `/products/:id` | Удалить товар |
+
+#### Заказы `/orders`
+
+| Метод | URL | Описание |
+|---|---|---|
+| `GET` | `/orders` | Получить все заказы |
+| `POST` | `/orders` | Создать заказ |
+| `PUT` | `/orders/:id` | Обновить заказ (например, статус) |
+| `DELETE` | `/orders/:id` | Удалить заказ |
+
+### Схема данных — Товар (ProductModel)
+
+```json
+{
+  "id": "1",
+  "name": "Помада Rouge",
+  "description": "Стойкая матовая помада",
+  "price": 1200,
+  "imageUrl": "https://example.com/lipstick.png",
+  "category": "lips",
+  "stock": 50,
+  "isAvailable": true,
+  "createdAt": "2025-01-01T00:00:00.000Z"
+}
+```
+
+### Схема данных — Заказ (OrderModel)
+
+```json
+{
+  "id": "10",
+  "customerName": "Айгерим Сейтова",
+  "customerPhone": "+7 700 123 4567",
+  "address": "г. Алматы, ул. Абая 10, кв. 5",
+  "items": [
+    {
+      "productId": "1",
+      "productName": "Помада Rouge",
+      "price": 1200,
+      "quantity": 2,
+      "imageUrl": "https://example.com/lipstick.png"
+    }
+  ],
+  "totalAmount": 2400,
+  "status": "pending",
+  "createdAt": "2025-06-01T10:30:00.000Z",
+  "note": "Позвонить перед доставкой"
+}
+```
+
+---
+
+## Структура файлов
+
+### `lib/main.dart`
+Точка входа приложения. Инициализирует `ChangeNotifierProvider` с `AdminProvider`, применяет Material 3 тему с фирменным розовым цветом (`#E91E8C`) и шрифтом Inter от Google Fonts.
+
+### `lib/config.dart`
+Централизованное хранилище констант: базовый URL MockAPI, эндпоинты товаров и заказов, а также логин/пароль администратора.
+
+### `lib/models/product_model.dart`
+Иммутабельная модель товара. Поддерживает десериализацию из JSON (`fromJson`), сериализацию (`toJson`) и создание изменённой копии (`copyWith`). Геттеры `categoryLabel` и `priceLabel` возвращают строки для отображения в UI.
+
+### `lib/models/order_model.dart`
+Модель заказа и вложенного элемента заказа (`OrderItem`). Статические методы `statusColor` и геттер `statusLabel` предоставляют визуальное представление статусов. Геттеры `totalLabel` и `dateLabel` форматируют данные для UI.
+
+### `lib/services/api_service.dart`
+Singleton HTTP-клиент. Инкапсулирует все обращения к REST API с таймаутом 10 секунд. Ошибки логируются в консоль, метод возвращает `null` или пустой список при сбое.
+
+### `lib/services/admin_provider.dart`
+`ChangeNotifier`, являющийся единственным источником состояния для всего приложения. Управляет: авторизацией, списком товаров, списком заказов, индикаторами загрузки и сообщениями об ошибках.
+
+### `lib/screens/admin_login_screen.dart`
+Экран входа с валидацией полей email/пароль.
+
+### `lib/screens/admin_screen.dart`
+Главный экран после авторизации. Содержит `TabBar` с двумя вкладками: товары и заказы.
+
+### `lib/screens/admin_products_tab.dart`
+Вкладка управления товарами: список с `ListView`, строка поиска, чипы категорий, кнопки редактирования и удаления.
+
+### `lib/screens/admin_product_form.dart`
+Форма создания и редактирования товара. Валидирует все обязательные поля перед сохранением.
+
+### `lib/screens/admin_orders_tab.dart`
+Вкладка управления заказами: карточки заказов, диалог изменения статуса, просмотр деталей.
+
+### `lib/widgets/order_status_badge.dart`
+Переиспользуемый виджет — цветной бейдж для отображения статуса заказа. Цвет и текст определяются через `OrderModel.statusColor` и `statusLabel`.
